@@ -29,7 +29,8 @@
           "backgroundColor": "#86C9F5"
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "./plugins/withAndroidReleaseShrinking"
     ],
     "icon": "./assets/branding/icon.png",
     "extra": {
