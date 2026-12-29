@@ -33,3 +33,7 @@ After the ready countdown, tap anywhere in the game to fly. Play Again starts im
 ## Production builds
 
 The Expo configuration includes iOS and Android application identifiers. For store builds, configure an Expo account and EAS Build for your project, then provide the platform signing credentials. Device testing and store submission remain separate steps.
+
+## License
+
+Licensed under the [MIT License](./LICENSE). Copyright © 2026 PavanAnish.
