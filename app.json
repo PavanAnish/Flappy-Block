@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Flappy Block",
+    "slug": "flappy-block",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.flappyblock.arcade" },
+    "android": { "package": "com.flappyblock.arcade" }
+  }
+}
