@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, AppState, Pressable, SafeAreaView, StatusBar, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, AppState, Pressable, StatusBar, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Block } from './src/components/Block';
 import { Obstacle } from './src/components/Obstacle';
+import { ScoreBurst } from './src/components/ScoreBurst';
 import { ScoreBoard } from './src/components/ScoreBoard';
 import { GameButton } from './src/components/GameButton';
 import { Scenery } from './src/components/Scenery';
@@ -36,6 +38,7 @@ export default function App() {
   const bestRef = useRef(0);
   const [sound, setSound] = useState(true);
   const [record, setRecord] = useState(false);
+  const [showHint, setShowHint] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const feedback = useFeedback(sound);
   useEffect(() => {
@@ -66,16 +69,16 @@ export default function App() {
     if (size.width && size.height && (width !== size.width || height !== size.height)) game.home();
     setSize({ width, height });
   };
-  const start = () => { setRecord(false); feedback('flap'); game.start(); };
-  const jump = () => { feedback('flap'); game.jump(); };
+  const start = () => { setRecord(false); setShowHint(true); feedback('flap'); game.start(); };
+  const jump = () => { setShowHint(false); feedback('flap'); game.jump(); };
   const toggleSound = () => {
     const value = !sound;
     setSound(value); void saveSound(value).catch(() => {});
   };
   const { width, height } = size;
   const score = game.world?.score ?? 0;
-  return <SafeAreaView style={s.safe}>
-    <StatusBar barStyle="dark-content" backgroundColor="#86C9F5" />
+  return <SafeAreaProvider><SafeAreaView style={s.safe}>
+    <StatusBar barStyle="dark-content" />
     <View style={s.field} onLayout={onLayout}>
       {width > 0 && <Scenery width={width} height={height} />}
       {game.phase === 'home' && <View style={s.home}>
@@ -100,8 +103,10 @@ export default function App() {
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           {game.world.obstacles.map(o => <Obstacle key={o.id} x={o.x} gapY={o.gapY} gap={game.world!.gap} height={height} />)}
           <View style={{ position: 'absolute', left: game.world.x, top: Math.max(0, Math.min(height - CONFIG.ground - CONFIG.block, game.world.y)) }}><Block /></View>
+          {score > 0 && <ScoreBurst key={score} x={game.world.x} y={game.world.y} />}
         </View>
-        {game.phase === 'playing' && <Pressable accessibilityRole="button" accessibilityLabel="Tap to fly" onPress={jump} style={StyleSheet.absoluteFill} />}
+        {game.phase === 'playing' && showHint && <View pointerEvents="none" style={s.hint}><Text style={s.hintText}>TAP TO FLY</Text></View>}
+        {game.phase === 'playing' && <Pressable accessibilityRole="button" accessibilityLabel="Tap to fly" onPressIn={jump} style={StyleSheet.absoluteFill} />}
         <View pointerEvents="box-none" style={s.hud}>
           <View style={s.hudSide}>
             {game.phase === 'playing' && <Pressable accessibilityRole="button" accessibilityLabel="Pause game" onPress={game.pause} style={s.iconButton}><Text style={s.pauseIcon}>Ⅱ</Text></Pressable>}
@@ -124,13 +129,13 @@ export default function App() {
         </View>}
       </>}
     </View>
-  </SafeAreaView>;
+  </SafeAreaView></SafeAreaProvider>;
 }
 
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#86C9F5' },
   field: { flex: 1, backgroundColor: '#86C9F5', overflow: 'hidden' },
-  home: { ...StyleSheet.absoluteFillObject, paddingHorizontal: 24, paddingBottom: CONFIG.ground + 8 },
+  home: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, paddingHorizontal: 24, paddingBottom: CONFIG.ground + 8 },
   topbar: { height: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandMark: { width: 13, height: 13, borderRadius: 3, backgroundColor: '#FFD34E', borderWidth: 2, borderColor: '#A76B26' },
@@ -151,9 +156,11 @@ const s = StyleSheet.create({
   bestPill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, alignSelf: 'center', paddingHorizontal: 18, paddingVertical: 7, borderRadius: 20, backgroundColor: '#C1E7FA' },
   bestLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 1.6, color: '#315C78' },
   bestValue: { fontSize: 18, fontWeight: '900', color: '#173C62' },
+  hint: { position: 'absolute', top: '64%', alignSelf: 'center', backgroundColor: '#FFF8E4', borderRadius: 14, paddingHorizontal: 16, paddingVertical: 9 },
+  hintText: { color: '#173C62', fontSize: 13, fontWeight: '900', letterSpacing: 1.5 },
   hud: { position: 'absolute', top: 12, left: 16, right: 16, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   hudSide: { width: 44 },
-  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(23,60,98,0.32)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  overlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(23,60,98,0.32)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { width: '100%', maxWidth: 340, backgroundColor: '#FFF8E4', borderRadius: 25, borderWidth: 3, borderBottomWidth: 6, borderColor: '#819DA5', padding: 22, gap: 12 },
   cardTitle: { fontSize: 34, fontWeight: '900', color: '#173C62', textAlign: 'center' },
   results: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginVertical: 4 },
