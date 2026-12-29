@@ -1,6 +1,12 @@
-# Flappy Block
+<div align="center">
+  <img src="./assets/branding/launch.png" alt="Flappy Block logo" width="160" height="160" />
 
-A one-touch mobile arcade game built with React Native, Expo and TypeScript.
+  <h1>Flappy Block</h1>
+
+  <p>A one-touch mobile arcade game built with React Native, Expo, and TypeScript.</p>
+</div>
+
+---
 
 ## Run locally
 
