@@ -63,3 +63,28 @@ test('opening gaps are centered and successive gaps stay within reach', () => {
     assert.ok(Math.abs(next.obstacles[1].gapY - next.obstacles[0].gapY) <= 110);
   }
 });
+
+test('50 points remain reachable across phone sizes and random sequences', () => {
+  for (const [width, height] of [[320, 520], [390, 760], [430, 900], [768, 1024]]) {
+    for (let seed = 1; seed <= 5; seed++) {
+      let state = seed;
+      const random = () => {
+        state = (state * 1664525 + 1013904223) >>> 0;
+        return state / 4294967296;
+      };
+      let world = flap(createWorld(width, height, random));
+      const milestones = new Set<number>();
+      for (let frame = 0; frame < 60000 && world.alive && world.score < 50; frame++) {
+        const next = world.obstacles.find(o => o.x + CONFIG.obstacleWidth >= world.x);
+        const target = next ? next.gapY + (world.gap - CONFIG.block) / 2 : (height - CONFIG.ground) / 2;
+        if (world.y > target + 14 && world.velocity > 0) world = flap(world);
+        const previous = world.score;
+        world = step(world, random);
+        if (world.score > previous && [10, 25, 50].includes(world.score)) milestones.add(world.score);
+      }
+      assert.equal(world.alive, true, `${width}x${height}, seed ${seed}`);
+      assert.equal(world.score, 50);
+      assert.deepEqual([...milestones], [10, 25, 50]);
+    }
+  }
+});

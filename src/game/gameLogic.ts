@@ -6,15 +6,19 @@ export type World = {
   gap: number; obstacles: Obstacle[]; score: number; alive: boolean; nextId: number;
 };
 
-function makeObstacle(x: number, height: number, gap: number, id: number, random: () => number, previousY?: number): Obstacle {
+function makeObstacle(x: number, height: number, gap: number, id: number, random: () => number, previousY?: number, maxShift = 110): Obstacle {
   const usable = height - CONFIG.ground;
   const margin = Math.min(65, Math.max(12, (usable - gap) / 3));
   const min = margin;
   const max = Math.max(min, usable - gap - margin);
   const center = (min + max) / 2;
-  const low = Math.max(min, (previousY ?? center) - (previousY === undefined ? 35 : 110));
-  const high = Math.min(max, (previousY ?? center) + (previousY === undefined ? 35 : 110));
+  const low = Math.max(min, (previousY ?? center) - (previousY === undefined ? 35 : maxShift));
+  const high = Math.min(max, (previousY ?? center) + (previousY === undefined ? 35 : maxShift));
   return { id, x, gapY: low + random() * Math.max(0, high - low), passed: false };
+}
+
+function gapShift(spacing: number) {
+  return Math.min(110, Math.max(55, (spacing - CONFIG.obstacleWidth - CONFIG.block) * 0.48));
 }
 
 export function createWorld(width: number, height: number, random = Math.random): World {
@@ -24,7 +28,7 @@ export function createWorld(width: number, height: number, random = Math.random)
   return {
     width, height, x: width * 0.25, y: (height - CONFIG.ground - CONFIG.block) * 0.48,
     velocity: 0, gap, score: 0, alive: true, nextId: 2,
-    obstacles: [first, makeObstacle(width + 40 + spacing, height, gap, 1, random, first.gapY)],
+    obstacles: [first, makeObstacle(width + 40 + spacing, height, gap, 1, random, first.gapY, gapShift(spacing))],
   };
 }
 
@@ -52,7 +56,7 @@ export function step(world: World, random = Math.random): World {
   if (remaining.length < 2) {
     const lastX = remaining.length ? Math.max(...remaining.map(o => o.x)) : world.width - spacing;
     const last = remaining.reduce<Obstacle | undefined>((a, b) => !a || b.x > a.x ? b : a, undefined);
-    remaining.push(makeObstacle(Math.max(lastX + spacing, world.width + 10), world.height, world.gap, nextId++, random, last?.gapY));
+    remaining.push(makeObstacle(Math.max(lastX + spacing, world.width + 10), world.height, world.gap, nextId++, random, last?.gapY, gapShift(spacing)));
   }
   return { ...world, y, velocity, obstacles: remaining, score, alive, nextId };
 }

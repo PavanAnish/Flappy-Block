@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, AppState, Pressable, StatusBar, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, AppState, Platform, Pressable, StatusBar, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Block } from './src/components/Block';
 import { Obstacle } from './src/components/Obstacle';
@@ -131,7 +131,7 @@ export default function App() {
         </View>}
         {game.phase === 'playing' && milestone > 0 && <Milestone key={milestone} score={milestone} />}
         {game.phase === 'playing' && showHint && <View pointerEvents="none" style={s.hint}><Text style={s.hintText}>TAP TO FLY</Text></View>}
-        {game.phase === 'playing' && <Pressable accessibilityRole="button" accessibilityLabel="Tap to fly" onPressIn={jump} style={StyleSheet.absoluteFill} />}
+        {game.phase === 'playing' && <Pressable accessibilityRole="button" accessibilityLabel="Tap to fly" {...(Platform.OS === 'web' ? { onPress: jump } : { onPressIn: jump })} style={StyleSheet.absoluteFill} />}
         <View pointerEvents="box-none" style={s.hud}>
           <View style={s.hudSide}>
             {(game.phase === 'playing' || game.phase === 'ready') && <Pressable accessibilityRole="button" accessibilityLabel="Pause game" onPress={game.pause} style={s.iconButton}><Text style={s.pauseIcon}>Ⅱ</Text></Pressable>}
