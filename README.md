@@ -8,7 +8,7 @@ A one-touch mobile arcade game built with React Native, Expo and TypeScript.
 2. Start the development server with `npm start`.
 3. Open the QR code in Expo Go on your phone. Use a compatible Expo Go version for SDK 58. Your phone and computer should be on the same network.
 
-Tap anywhere in the game to fly. Pass through gaps to score. Use the pause button to pause or return home. Your best score and sound preference are saved on the device.
+After the ready countdown, tap anywhere in the game to fly. Play Again starts immediately. Pass through gaps to score. Use the pause button to pause or return home. Your best score and sound preference are saved on the device. The HUD shows your progress toward your best, and milestones appear at 10, 25 and 50 points.
 
 ## Checks
 

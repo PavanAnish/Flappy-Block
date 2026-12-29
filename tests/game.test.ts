@@ -52,3 +52,14 @@ test('difficulty is capped and obstacles recycle', () => {
   assert.equal(next.obstacles[0].x, w.obstacles[1].x - CONFIG.maxSpeed);
   assert.ok(next.nextId > w.nextId);
 });
+
+test('opening gaps are centered and successive gaps stay within reach', () => {
+  for (const random of [() => 0, () => 1, () => 0.5]) {
+    const w = createWorld(390, 760, random);
+    assert.ok(Math.abs(w.obstacles[0].gapY - (760 - CONFIG.ground - w.gap) / 2) <= 35);
+    assert.ok(Math.abs(w.obstacles[1].gapY - w.obstacles[0].gapY) <= 110);
+    w.obstacles[0].x = -100;
+    const next = step(w, random);
+    assert.ok(Math.abs(next.obstacles[1].gapY - next.obstacles[0].gapY) <= 110);
+  }
+});

@@ -10,7 +10,23 @@
       "bundleIdentifier": "com.flappyblock.arcade"
     },
     "android": {
-      "package": "com.flappyblock.arcade"
-    }
+      "package": "com.flappyblock.arcade",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/branding/launch.png",
+        "backgroundColor": "#86C9F5"
+      }
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/branding/launch.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#86C9F5"
+        }
+      ]
+    ],
+    "icon": "./assets/branding/icon.png"
   }
 }

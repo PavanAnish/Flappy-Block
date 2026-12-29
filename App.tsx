@@ -4,7 +4,10 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Block } from './src/components/Block';
 import { Obstacle } from './src/components/Obstacle';
 import { ScoreBurst } from './src/components/ScoreBurst';
-import { ScoreBoard } from './src/components/ScoreBoard';
+import { ScoreBoard, BestProgress } from './src/components/ScoreBoard';
+import { FlyingBlock } from './src/components/FlyingBlock';
+import { Milestone } from './src/components/Milestone';
+import { CrashFlash } from './src/components/CrashFlash';
 import { GameButton } from './src/components/GameButton';
 import { Scenery } from './src/components/Scenery';
 import { CONFIG } from './src/game/gameConfig';
@@ -39,6 +42,8 @@ export default function App() {
   const [sound, setSound] = useState(true);
   const [record, setRecord] = useState(false);
   const [showHint, setShowHint] = useState(false);
+  const [flapId, setFlapId] = useState(0);
+  const [milestone, setMilestone] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const feedback = useFeedback(sound);
   useEffect(() => {
@@ -49,7 +54,15 @@ export default function App() {
     }).catch(() => {}).finally(() => { if (mounted) setLoaded(true); });
     return () => { mounted = false; };
   }, []);
-  const onScore = useCallback(() => feedback('score'), [feedback]);
+  const onScore = useCallback((score: number) => {
+    feedback('score');
+    if ([10, 25, 50].includes(score)) setMilestone(score);
+  }, [feedback]);
+  useEffect(() => {
+    if (!milestone) return;
+    const timer = setTimeout(() => setMilestone(0), 1600);
+    return () => clearTimeout(timer);
+  }, [milestone]);
   const onCrash = useCallback((score: number) => {
     feedback('crash');
     const isRecord = score > bestRef.current;
@@ -69,8 +82,16 @@ export default function App() {
     if (size.width && size.height && (width !== size.width || height !== size.height)) game.home();
     setSize({ width, height });
   };
-  const start = () => { setRecord(false); setShowHint(true); feedback('flap'); game.start(); };
-  const jump = () => { setShowHint(false); feedback('flap'); game.jump(); };
+  const start = () => {
+    setRecord(false); setShowHint(true); setMilestone(0); setFlapId(0); game.start();
+  };
+  const replay = () => {
+    setRecord(false); setShowHint(true); setMilestone(0); setFlapId(id => id + 1);
+    feedback('flap'); game.start(true);
+  };
+  const jump = () => {
+    setShowHint(false); setFlapId(id => id + 1); feedback('flap'); game.jump();
+  };
   const toggleSound = () => {
     const value = !sound;
     setSound(value); void saveSound(value).catch(() => {});
@@ -80,7 +101,7 @@ export default function App() {
   return <SafeAreaProvider><SafeAreaView style={s.safe}>
     <StatusBar barStyle="dark-content" />
     <View style={s.field} onLayout={onLayout}>
-      {width > 0 && <Scenery width={width} height={height} />}
+      {width > 0 && <Scenery width={width} height={height} moving={game.phase === 'home' || game.phase === 'playing' || game.phase === 'ready'} />}
       {game.phase === 'home' && <View style={s.home}>
         <View style={s.topbar}>
           <View style={s.brand}><View style={s.brandMark} /><Text style={s.brandText}>ARCADE</Text></View>
@@ -102,18 +123,23 @@ export default function App() {
       {game.phase !== 'home' && game.world && <>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           {game.world.obstacles.map(o => <Obstacle key={o.id} x={o.x} gapY={o.gapY} gap={game.world!.gap} height={height} />)}
-          <View style={{ position: 'absolute', left: game.world.x, top: Math.max(0, Math.min(height - CONFIG.ground - CONFIG.block, game.world.y)) }}><Block /></View>
+          <View style={{ position: 'absolute', left: game.world.x, top: Math.max(0, Math.min(height - CONFIG.ground - CONFIG.block, game.world.y)) }}><FlyingBlock flapId={flapId} crashed={game.phase === 'over'} velocity={game.world.velocity} /></View>
           {score > 0 && <ScoreBurst key={score} x={game.world.x} y={game.world.y} />}
         </View>
+        {game.phase === 'ready' && <View pointerEvents="none" style={s.countdown}>
+          <Text style={s.readyLabel}>GET READY</Text><Text style={s.countNumber}>{game.countdown}</Text>
+        </View>}
+        {game.phase === 'playing' && milestone > 0 && <Milestone key={milestone} score={milestone} />}
         {game.phase === 'playing' && showHint && <View pointerEvents="none" style={s.hint}><Text style={s.hintText}>TAP TO FLY</Text></View>}
         {game.phase === 'playing' && <Pressable accessibilityRole="button" accessibilityLabel="Tap to fly" onPressIn={jump} style={StyleSheet.absoluteFill} />}
         <View pointerEvents="box-none" style={s.hud}>
           <View style={s.hudSide}>
-            {game.phase === 'playing' && <Pressable accessibilityRole="button" accessibilityLabel="Pause game" onPress={game.pause} style={s.iconButton}><Text style={s.pauseIcon}>Ⅱ</Text></Pressable>}
+            {(game.phase === 'playing' || game.phase === 'ready') && <Pressable accessibilityRole="button" accessibilityLabel="Pause game" onPress={game.pause} style={s.iconButton}><Text style={s.pauseIcon}>Ⅱ</Text></Pressable>}
           </View>
           <ScoreBoard score={score} />
-          <View style={s.hudSide} />
+          <View style={[s.hudSide, s.hudRight]}><BestProgress score={score} best={best} /></View>
         </View>
+        {game.phase === 'over' && <CrashFlash />}
         {(game.phase === 'paused' || game.phase === 'over') && <View style={s.overlay}>
           <View style={s.card}>
             <Text style={s.eyebrow}>{game.phase === 'paused' ? 'TAKE A BREATHER' : record ? 'NEW RECORD' : 'RUN COMPLETE'}</Text>
@@ -123,7 +149,7 @@ export default function App() {
               <View style={s.divider} />
               <View style={s.result}><Text style={s.bestLabel}>BEST</Text><Text style={s.resultValue}>{best}</Text></View>
             </View>}
-            <GameButton title={game.phase === 'paused' ? 'RESUME' : 'PLAY AGAIN'} onPress={game.phase === 'paused' ? game.resume : start} />
+            <GameButton title={game.phase === 'paused' ? 'RESUME' : 'PLAY AGAIN'} onPress={game.phase === 'paused' ? game.resume : replay} />
             <GameButton title="HOME" secondary onPress={game.home} />
           </View>
         </View>}
@@ -159,7 +185,11 @@ const s = StyleSheet.create({
   hint: { position: 'absolute', top: '64%', alignSelf: 'center', backgroundColor: '#FFF8E4', borderRadius: 14, paddingHorizontal: 16, paddingVertical: 9 },
   hintText: { color: '#173C62', fontSize: 13, fontWeight: '900', letterSpacing: 1.5 },
   hud: { position: 'absolute', top: 12, left: 16, right: 16, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  hudSide: { width: 44 },
+  hudSide: { width: 74 },
+  hudRight: { alignItems: 'flex-end' },
+  countdown: { position: 'absolute', top: '33%', alignSelf: 'center', alignItems: 'center' },
+  readyLabel: { color: '#173C62', fontSize: 15, fontWeight: '900', letterSpacing: 2 },
+  countNumber: { color: '#173C62', fontSize: 72, fontWeight: '900', textShadowColor: '#FFF8E4', textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 2 },
   overlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(23,60,98,0.32)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { width: '100%', maxWidth: 340, backgroundColor: '#FFF8E4', borderRadius: 25, borderWidth: 3, borderBottomWidth: 6, borderColor: '#819DA5', padding: 22, gap: 12 },
   cardTitle: { fontSize: 34, fontWeight: '900', color: '#173C62', textAlign: 'center' },
