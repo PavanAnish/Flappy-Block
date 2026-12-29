@@ -25,7 +25,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#86C9F5"
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "icon": "./assets/branding/icon.png"
   }
