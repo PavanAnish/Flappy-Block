@@ -7,7 +7,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.flappyblock.arcade"
+      "bundleIdentifier": "com.flappyblock.arcade",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.flappyblock.arcade",
@@ -28,6 +31,11 @@
       ],
       "expo-asset"
     ],
-    "icon": "./assets/branding/icon.png"
+    "icon": "./assets/branding/icon.png",
+    "extra": {
+      "eas": {
+        "projectId": "00a95753-486b-4f40-9ec8-4666cc83b661"
+      }
+    }
   }
 }
