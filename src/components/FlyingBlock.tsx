@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, View } from 'react-native';
+import { type BlockColorId } from '../theme/blockColors';
 import { Block } from './Block';
 
-export function FlyingBlock({ flapId, crashed, velocity }: { flapId: number; crashed: boolean; velocity: number }) {
+export function FlyingBlock({ flapId, crashed, velocity, color }: { flapId: number; crashed: boolean; velocity: number; color: BlockColorId }) {
   const squash = useRef(new Animated.Value(0)).current;
   const crash = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -26,7 +27,7 @@ export function FlyingBlock({ flapId, crashed, velocity }: { flapId: number; cra
     { scale: crash.interpolate({ inputRange: [0, 1], outputRange: [1, 0.84] }) },
   ] }}>
     <View style={{ transform: [{ rotate: tilt + 'deg' }] }}>
-      <Block expression={crashed ? 'crash' : velocity < -1 ? 'fly' : 'focus'} />
+      <Block color={color} expression={crashed ? 'crash' : velocity < -1 ? 'fly' : 'focus'} />
     </View>
   </Animated.View>;
 }

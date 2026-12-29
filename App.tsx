@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Platform, Pressable, StatusBar, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { ColorPicker } from './src/components/ColorPicker';
+import { DEFAULT_COLOR, getBlockColor, type BlockColorId } from './src/theme/blockColors';
 import { Block } from './src/components/Block';
 import { Obstacle } from './src/components/Obstacle';
 import { ScoreBurst } from './src/components/ScoreBurst';
@@ -13,9 +15,10 @@ import { Scenery } from './src/components/Scenery';
 import { CONFIG } from './src/game/gameConfig';
 import { useGameLoop } from './src/hooks/useGameLoop';
 import { useFeedback } from './src/hooks/useFeedback';
-import { loadSettings, saveBest, saveSound } from './src/storage/highScore';
+import { loadSettings, saveBest, saveSound, saveColor } from './src/storage/highScore';
 
-function HeroBlock() {
+function HeroBlock({ color }: { color: BlockColorId }) {
+  const palette = getBlockColor(color);
   const bob = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const animation = Animated.loop(Animated.sequence([
@@ -27,9 +30,9 @@ function HeroBlock() {
   }, [bob]);
   return <View style={s.heroStage} pointerEvents="none">
     <View style={s.halo} />
-    <View style={s.trail}><View style={[s.trailDot, { width: 7, height: 7 }]} /><View style={[s.trailDot, { width: 11, height: 11 }]} /><View style={[s.trailDot, { width: 15, height: 15 }]} /></View>
+    <View style={s.trail}><View style={[s.trailDot, { backgroundColor: palette.trail, width: 7, height: 7 }]} /><View style={[s.trailDot, { backgroundColor: palette.trail, width: 11, height: 11 }]} /><View style={[s.trailDot, { backgroundColor: palette.trail, width: 15, height: 15 }]} /></View>
     <Animated.View style={{ transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [5, -9] }) }, { rotate: bob.interpolate({ inputRange: [0, 1], outputRange: ['-9deg', '3deg'] }) }] }}>
-      <Block size={88} />
+      <Block size={88} color={color} />
     </Animated.View>
     <Text style={s.spark}>✦</Text>
   </View>;
@@ -40,6 +43,8 @@ export default function App() {
   const [best, setBest] = useState(0);
   const bestRef = useRef(0);
   const [sound, setSound] = useState(true);
+  const [color, setColor] = useState<BlockColorId>(DEFAULT_COLOR);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [record, setRecord] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [flapId, setFlapId] = useState(0);
@@ -50,7 +55,7 @@ export default function App() {
     let mounted = true;
     void loadSettings().then(settings => {
       if (!mounted) return;
-      bestRef.current = settings.best; setBest(settings.best); setSound(settings.sound);
+      bestRef.current = settings.best; setBest(settings.best); setSound(settings.sound); setColor(settings.color);
     }).catch(() => {}).finally(() => { if (mounted) setLoaded(true); });
     return () => { mounted = false; };
   }, []);
@@ -92,6 +97,10 @@ export default function App() {
   const jump = () => {
     setShowHint(false); setFlapId(id => id + 1); feedback('flap'); game.jump();
   };
+  const selectColor = (next: BlockColorId) => {
+    setColor(next);
+    void saveColor(next).catch(() => {});
+  };
   const toggleSound = () => {
     const value = !sound;
     setSound(value); void saveSound(value).catch(() => {});
@@ -105,14 +114,20 @@ export default function App() {
       {game.phase === 'home' && <View style={s.home}>
         <View style={s.topbar}>
           <View style={s.brand}><View style={s.brandMark} /><Text style={s.brandText}>ARCADE</Text></View>
-          <Pressable accessibilityRole="button" accessibilityLabel={sound ? 'Mute sound' : 'Enable sound'} onPress={toggleSound} style={s.iconButton}>
-            <Text style={s.iconText}>{sound ? '♫' : '×'}</Text>
-          </Pressable>
+          <View style={s.menuActions}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Choose block color" onPress={() => setPickerOpen(true)} style={s.colorButton}>
+              <View style={[s.colorDot, { backgroundColor: getBlockColor(color).body, borderColor: getBlockColor(color).edge }]} />
+              <Text style={s.colorButtonText}>COLORS</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={sound ? 'Mute sound' : 'Enable sound'} onPress={toggleSound} style={s.iconButton}>
+              <Text style={s.iconText}>{sound ? '♫' : '×'}</Text>
+            </Pressable>
+          </View>
         </View>
         <View style={s.homeContent}>
           <Text style={s.eyebrow}>ONE-TOUCH ARCADE</Text>
           <Text style={s.title}>FLAPPY{ '\n' }BLOCK</Text>
-          <HeroBlock />
+          <HeroBlock color={color} />
           <Text style={s.tagline}>Avoid obstacles. Beat your best.</Text>
           <View style={s.homeActions}>
             <GameButton title="PLAY" onPress={start} />
@@ -120,10 +135,11 @@ export default function App() {
           </View>
         </View>
       </View>}
+      <ColorPicker visible={pickerOpen && game.phase === 'home'} selected={color} onSelect={selectColor} onClose={() => setPickerOpen(false)} />
       {game.phase !== 'home' && game.world && <>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           {game.world.obstacles.map(o => <Obstacle key={o.id} x={o.x} gapY={o.gapY} gap={game.world!.gap} height={height} />)}
-          <View style={{ position: 'absolute', left: game.world.x, top: Math.max(0, Math.min(height - CONFIG.ground - CONFIG.block, game.world.y)) }}><FlyingBlock flapId={flapId} crashed={game.phase === 'over'} velocity={game.world.velocity} /></View>
+          <View style={{ position: 'absolute', left: game.world.x, top: Math.max(0, Math.min(height - CONFIG.ground - CONFIG.block, game.world.y)) }}><FlyingBlock color={color} flapId={flapId} crashed={game.phase === 'over'} velocity={game.world.velocity} /></View>
           {score > 0 && <ScoreBurst key={score} x={game.world.x} y={game.world.y} />}
         </View>
         {game.phase === 'ready' && <View pointerEvents="none" style={s.countdown}>
@@ -166,6 +182,10 @@ const s = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandMark: { width: 13, height: 13, borderRadius: 3, backgroundColor: '#FFD34E', borderWidth: 2, borderColor: '#A76B26' },
   brandText: { fontSize: 12, fontWeight: '900', letterSpacing: 2, color: '#173C62' },
+  menuActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  colorButton: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10, borderRadius: 15, backgroundColor: '#FFF8E4', borderColor: '#7296A5', borderWidth: 2, borderBottomWidth: 3 },
+  colorDot: { width: 18, height: 18, borderRadius: 5, borderWidth: 2 },
+  colorButtonText: { color: '#173C62', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   iconButton: { width: 44, height: 44, borderRadius: 15, backgroundColor: '#FFF8E4', borderColor: '#7296A5', borderWidth: 2, borderBottomWidth: 3, alignItems: 'center', justifyContent: 'center' },
   iconText: { fontSize: 25, fontWeight: '900', color: '#173C62', lineHeight: 30 },
   pauseIcon: { fontSize: 22, fontWeight: '900', color: '#173C62' },

@@ -1,10 +1,14 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
+import { DEFAULT_COLOR, getBlockColor, type BlockColorId } from '../theme/blockColors';
 import { CONFIG } from '../game/gameConfig';
 
-export function Block({ size = CONFIG.block, expression = 'focus' }: { size?: number; expression?: 'focus' | 'fly' | 'crash' }) {
-  return <View style={[s.body, { width: size, height: size, borderRadius: size * 0.23 }]}>
-    <View style={[s.shine, { width: size * 0.39, height: size * 0.09, top: size * 0.13 }]} />
+export function Block({ size = CONFIG.block, expression = 'focus', color = DEFAULT_COLOR }: {
+  size?: number; expression?: 'focus' | 'fly' | 'crash'; color?: BlockColorId;
+}) {
+  const palette = getBlockColor(color);
+  return <View style={[s.body, { width: size, height: size, borderRadius: size * 0.23, backgroundColor: palette.body, borderColor: palette.edge }]}>
+    <View style={[s.shine, { width: size * 0.39, height: size * 0.09, top: size * 0.13, backgroundColor: palette.shine }]} />
     <View style={s.face}>
       {[0, 1].map(i => <View key={i} style={[s.eye, { width: size * 0.2, height: size * 0.27, borderRadius: size * 0.1 }]}>
         {expression === 'crash'
